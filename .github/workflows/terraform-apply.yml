@@ -46,6 +46,7 @@ env:
   ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
   ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
   ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
   ROOT: ${{ inputs.root }}
   ACTION: ${{ inputs.action }}
   TARGET: ${{ inputs.target }}
@@ -63,13 +64,14 @@ jobs:
       - name: Check preconditions
         env:
           PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+          STATE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
         run: |
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::Run this workflow from main, so the applied code is the reviewed code."
             exit 1
           fi
-          if [ -z "$ARM_CLIENT_ID" ] || [ -z "$PASSPHRASE" ]; then
-            echo "::error::Azure OIDC variables (issue #11) or the TF_PLAN_PASSPHRASE secret are not configured."
+          if [ -z "$ARM_CLIENT_ID" ] || [ -z "$STATE_ACCOUNT" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::error::Azure OIDC variables, TF_STATE_* variables or the TF_PLAN_PASSPHRASE secret are not configured. See .github/workflows/README.md."
             exit 1
           fi
           for t in $TARGET; do

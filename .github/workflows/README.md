@@ -13,13 +13,13 @@ GitHub Actions workflows for building the application images and for Terraform. 
 
 ## Setup these workflows need
 
-Nothing runs against Azure until all of this exists. Until then, PR checks run fmt and validate only, and the apply workflow stops at its precondition step.
+Nothing runs against Azure until all of this exists. Until the repo variables are set, PR checks run fmt and validate only, and the apply workflow stops at its precondition step.
 
 | Item | Kind | Value | From |
 |---|---|---|---|
-| `terraform/.terraform-version` | File | Pinned Terraform version | #5 |
-| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Repo variables | The CI identity used for OIDC | #11 |
-| `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`, `TF_STATE_CONTAINER` | Repo variables | The state backend | #6 |
+| `terraform/.terraform-version` | File | Pinned Terraform version | In the repo |
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Repo variables | The CI identity used for OIDC | Set (#11) |
+| `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`, `TF_STATE_CONTAINER` | Repo variables | Where the state lives. Names only, not secrets: the `terraform/bootstrap` outputs | Not set yet |
 | `TF_PLAN_PASSPHRASE` | Repo secret | Random string used to encrypt the saved plan artifact | Anyone with repo admin |
 | `production` | Environment | Required reviewers: both of us. Deployment branch: `main` only | Repo admin |
 

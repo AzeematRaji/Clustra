@@ -1,7 +1,7 @@
 name: Terraform PR checks
 
 # fmt and validate every changed root; plan the changed production roots.
-# The plan job stays skipped until Azure OIDC is configured (repo variable AZURE_CLIENT_ID).
+# The plan job stays skipped until the Azure OIDC and TF_STATE_* repo variables are set.
 
 on:
   pull_request:
@@ -37,8 +37,8 @@ jobs:
           all_roots=$(find terraform/infrastructure -name '*.tf' -exec dirname {} \; | sort -u)
           changed=$(git diff --name-only "$BASE_SHA"...HEAD -- terraform)
 
-          if echo "$changed" | grep -q '^terraform/modules/'; then
-            # A module change can affect any root.
+          if echo "$changed" | grep -Eq '^terraform/(modules/|\.terraform-version$)'; then
+            # A module or Terraform version change can affect any root.
             roots="$all_roots"
           else
             roots=""
@@ -84,8 +84,9 @@ jobs:
           terraform_version: ${{ steps.tfver.outputs.version }}
 
       - name: terraform fmt
+        # Run over all of terraform/ so shared modules are checked too.
         run: terraform fmt -check -recursive -diff
-        working-directory: ${{ matrix.root }}
+        working-directory: terraform
 
       - name: terraform init (no backend)
         run: terraform init -backend=false -input=false
@@ -100,10 +101,11 @@ jobs:
     needs:
       - changes
       - check
-    # Needs OIDC (issue #11), and never runs for fork PRs, which get no Azure credentials.
+    # Needs OIDC and the state backend variables, and never runs for fork PRs, which get no Azure credentials.
     if: >-
       needs.changes.outputs.plan_roots != '[]' &&
       vars.AZURE_CLIENT_ID != '' &&
+      vars.TF_STATE_STORAGE_ACCOUNT != '' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
@@ -120,6 +122,7 @@ jobs:
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
     steps:
       - uses: actions/checkout@v4
 
