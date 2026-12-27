@@ -7,3 +7,65 @@ variable "subscription_id" {
     error_message = "subscription_id must be a GUID, for example 00000000-0000-0000-0000-000000000000."
   }
 }
+
+variable "resource_group_name" {
+  description = "Name of the resource group hosting networking resources."
+  type        = string
+  default     = "rg-clustra-prod-eus2"
+}
+
+variable "location" {
+  description = "Azure region for networking resources."
+  type        = string
+  default     = "eastus2"
+}
+
+variable "vnet_name" {
+  description = "Name of the virtual network."
+  type        = string
+  default     = "vnet-clustra-prod-eus2"
+}
+
+variable "address_space" {
+  description = "Address space assigned to the virtual network."
+  type        = list(string)
+  default = [
+    "10.20.0.0/16",
+  ]
+}
+
+variable "subnets" {
+  description = "Subnet configuration driven by the address plan."
+
+  type = map(object({
+    address_prefixes = list(string)
+    nsg_name         = optional(string)
+  }))
+
+  # Ranges come from docs/networking/address-plan.md. snet-observability
+  # (10.20.3.0/27) is reserved but not created; the VM lives in Region 1.
+  default = {
+    "snet-aks" = {
+      address_prefixes = ["10.20.0.0/24"]
+      nsg_name         = "nsg-clustra-prod-eus2-aks"
+    }
+    "snet-ingress" = {
+      address_prefixes = ["10.20.1.0/26"]
+      nsg_name         = "nsg-clustra-prod-eus2-ingress"
+    }
+    "snet-private-endpoints" = {
+      address_prefixes = ["10.20.2.0/26"]
+      nsg_name         = "nsg-clustra-prod-eus2-private-endpoints"
+    }
+  }
+}
+
+variable "private_dns_zones" {
+  description = "Private DNS zones to create and link to the VNet."
+
+  type = map(object({
+    name = string
+  }))
+
+  default = {}
+}
