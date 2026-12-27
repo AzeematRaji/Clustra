@@ -44,4 +44,4 @@ Production Region 2. A second active application region, and the home of the Doc
 
 ## Status
 
-Placeholder. No Terraform written yet.
+Network written (resource group, VNet, subnets, NSGs); not applied yet. AKS, Key Vault and private endpoints come in later phases.
