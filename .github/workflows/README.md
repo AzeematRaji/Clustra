@@ -21,10 +21,10 @@ Nothing runs against Azure until all of this exists. Until the repo variables ar
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Repo secrets | The CI identity used for OIDC | Set (#11) |
 | `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`, `TF_STATE_CONTAINER` | Repo variables | Where the state lives. Names only, not secrets | `terraform output` in `terraform/bootstrap` |
 
-The CI identity needs a federated credential for each subject the workflows use:
+The CI identity needs a federated credential for each subject the workflows use. GitHub puts the numeric owner and repo IDs in the subject for this repo, so copy these exactly:
 
-- `repo:AzeematRaji/Clustra:pull_request` for PR plans.
-- `repo:AzeematRaji/Clustra:ref:refs/heads/main` for the apply workflow.
+- `repo:AzeematRaji@105204813/Clustra@1458109597:pull_request` for PR plans.
+- `repo:AzeematRaji@105204813/Clustra@1458109597:ref:refs/heads/main` for the apply workflow.
 
 ## Rules
 
@@ -47,6 +47,6 @@ While the project is in active development there is no approval step: starting t
 
 Add the gate back before the platform holds anything that matters (Phase 8, #56):
 
-- Create a `production` environment with required reviewers, limited to `main`, and a federated credential for `repo:AzeematRaji/Clustra:environment:production`.
+- Create a `production` environment with required reviewers, limited to `main`, and a federated credential for `repo:AzeematRaji@105204813/Clustra@1458109597:environment:production`.
 - Split the apply step into its own job with `environment: production`, and encrypt the plan file passed between the jobs.
 - Protect `main` with required reviews and status checks.
