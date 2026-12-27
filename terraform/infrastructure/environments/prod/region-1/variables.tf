@@ -11,21 +11,27 @@ variable "subscription_id" {
 variable "resource_group_name" {
   description = "Name of the resource group hosting networking resources."
   type        = string
+  default     = "rg-clustra-prod-cac"
 }
 
 variable "location" {
   description = "Azure region for networking resources."
   type        = string
+  default     = "canadacentral"
 }
 
 variable "vnet_name" {
   description = "Name of the virtual network."
   type        = string
+  default     = "vnet-clustra-prod-cac"
 }
 
 variable "address_space" {
   description = "Address space assigned to the virtual network."
   type        = list(string)
+  default = [
+    "10.10.0.0/16",
+  ]
 }
 
 variable "subnets" {
@@ -35,6 +41,26 @@ variable "subnets" {
     address_prefixes = list(string)
     nsg_name         = optional(string)
   }))
+
+  # Ranges come from docs/networking/address-plan.md. snet-observability has no
+  # NSG here because the shared/observability root owns that NSG.
+  default = {
+    "snet-aks" = {
+      address_prefixes = ["10.10.0.0/24"]
+      nsg_name         = "nsg-clustra-prod-cac-aks"
+    }
+    "snet-ingress" = {
+      address_prefixes = ["10.10.1.0/26"]
+      nsg_name         = "nsg-clustra-prod-cac-ingress"
+    }
+    "snet-private-endpoints" = {
+      address_prefixes = ["10.10.2.0/26"]
+      nsg_name         = "nsg-clustra-prod-cac-private-endpoints"
+    }
+    "snet-observability" = {
+      address_prefixes = ["10.10.3.0/27"]
+    }
+  }
 }
 
 variable "private_dns_zones" {
@@ -45,9 +71,4 @@ variable "private_dns_zones" {
   }))
 
   default = {}
-}
-
-variable "tags" {
-  description = "Common tags applied to supported networking resources."
-  type        = map(string)
 }

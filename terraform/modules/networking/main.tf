@@ -47,9 +47,9 @@ resource "azurerm_private_dns_zone" "zones" {
 resource "azurerm_private_dns_zone_virtual_network_link" "links" {
   for_each = var.private_dns_zones
 
-  name                  = "vnet-link"
-  private_dns_zone_id   = azurerm_private_dns_zone.zones[each.key].id
-  virtual_network_id    = azurerm_virtual_network.vnet.id
-  registration_enabled  = false
-  tags                  = var.tags
+  name                 = "vnet-link"
+  private_dns_zone_id  = azurerm_private_dns_zone.zones[each.key].id
+  virtual_network_id   = azurerm_virtual_network.vnet.id
+  registration_enabled = false
+  tags                 = var.tags
 }
