@@ -1,7 +1,8 @@
 name: Terraform apply / destroy
 
-# Manual only. Plans one root (optionally narrowed to module/resource targets), then waits
-# for approval on the "production" environment before applying that exact plan.
+# Manual only. Plans one root (optionally narrowed to module/resource targets), then applies
+# that exact plan in the same run. Tick "dry_run" to stop after the plan.
+# There is no approval step while the project is in active development; see "Deferred" in README.md.
 
 on:
   workflow_dispatch:
@@ -31,6 +32,11 @@ on:
         required: false
         type: string
         default: ""
+      dry_run:
+        description: Plan only, change nothing
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,35 +49,32 @@ concurrency:
 env:
   ARM_USE_OIDC: "true"
   ARM_USE_AZUREAD: "true"
-  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
   ROOT: ${{ inputs.root }}
   ACTION: ${{ inputs.action }}
   TARGET: ${{ inputs.target }}
 
 jobs:
-  plan:
-    name: Plan ${{ inputs.action }} (${{ inputs.root }})
+  terraform:
+    name: ${{ inputs.action }}${{ inputs.dry_run && ' (dry run)' || '' }} ${{ inputs.root }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
-    outputs:
-      has_changes: ${{ steps.plan.outputs.has_changes }}
     steps:
       - name: Check preconditions
         env:
-          PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
           STATE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
         run: |
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::Run this workflow from main, so the applied code is the reviewed code."
             exit 1
           fi
-          if [ -z "$ARM_CLIENT_ID" ] || [ -z "$STATE_ACCOUNT" ] || [ -z "$PASSPHRASE" ]; then
-            echo "::error::Azure OIDC variables, TF_STATE_* variables or the TF_PLAN_PASSPHRASE secret are not configured. See .github/workflows/README.md."
+          if [ -z "$ARM_CLIENT_ID" ] || [ -z "$STATE_ACCOUNT" ]; then
+            echo "::error::AZURE_* secrets or TF_STATE_* variables are not configured. See .github/workflows/README.md."
             exit 1
           fi
           for t in $TARGET; do
@@ -133,77 +136,9 @@ jobs:
             echo '```'
             terraform show -no-color tfplan | tail -c 900000
             echo '```'
-            echo
-            echo "Review this plan before approving the apply job."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The plan file can contain sensitive values, and artifacts on a public repo are
-      # readable by other users, so it is encrypted before upload.
-      - name: Encrypt plan
-        if: steps.plan.outputs.has_changes == 'true'
-        working-directory: ${{ inputs.root }}
-        env:
-          PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
-        run: |
-          echo "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
-            --symmetric --cipher-algo AES256 -o tfplan.gpg tfplan
-          rm tfplan
-
-      - uses: actions/upload-artifact@v4
-        if: steps.plan.outputs.has_changes == 'true'
-        with:
-          name: tfplan
-          path: ${{ inputs.root }}/tfplan.gpg
-          retention-days: 1
-
-  apply:
-    name: Apply reviewed plan (${{ inputs.root }})
-    needs: plan
-    if: needs.plan.outputs.has_changes == 'true'
-    runs-on: ubuntu-latest
-    # Required reviewers on this environment are the human approval gate.
-    environment: production
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Read pinned Terraform version
-        id: tfver
-        run: echo "version=$(tr -d '[:space:]' < terraform/.terraform-version)" >> "$GITHUB_OUTPUT"
-
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: ${{ steps.tfver.outputs.version }}
-          terraform_wrapper: false
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: tfplan
-          path: ${{ inputs.root }}
-
-      - name: Decrypt plan
-        working-directory: ${{ inputs.root }}
-        env:
-          PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
-        run: |
-          echo "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
-            -o tfplan -d tfplan.gpg
-          rm tfplan.gpg
-
-      - name: terraform init
-        working-directory: ${{ inputs.root }}
-        run: |
-          key="${ROOT#terraform/infrastructure/}"
-          key="${key#environments/}.tfstate"
-          terraform init -input=false \
-            -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}" \
-            -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}" \
-            -backend-config="container_name=${{ vars.TF_STATE_CONTAINER }}" \
-            -backend-config="key=$key" \
-            -backend-config="use_azuread_auth=true"
-
       - name: terraform apply
+        if: steps.plan.outputs.has_changes == 'true' && !inputs.dry_run
         working-directory: ${{ inputs.root }}
         run: terraform apply -input=false -no-color -lock-timeout=5m tfplan
