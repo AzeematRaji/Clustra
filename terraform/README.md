@@ -33,7 +33,7 @@ All roots and modules follow the [naming, tagging and resource-group conventions
 
 Every root uses the same Terraform and provider constraints, documented in [Terraform and provider version constraints](../docs/conventions/terraform-versions.md):
 
-- Terraform `~> 1.17.0`
+- Terraform `~> 1.17.2`
 - `hashicorp/azurerm` `~> 5.12`
 - `.terraform.lock.hcl` is committed in every root
 

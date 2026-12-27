@@ -15,9 +15,9 @@ Every root configuration uses these constraints.
 
 Exact versions are fixed by the `.terraform.lock.hcl` file in each root, which is committed.
 
-Locked versions (fill in after the first `terraform init` in Phase 1):
-- Terraform: `___`
-- azurerm: `___`
+Locked versions:
+- Terraform: `1.17.3` (used by CI, from `terraform/.terraform-version`)
+- azurerm: `5.15.0`
 
 ## Why these versions
 

@@ -169,6 +169,7 @@ AKS Store Demo (`Azure-Samples/aks-store-demo`): a polyglot, event-driven micros
 - Test image-pull behaviour when the ACR home region is unavailable, where safely feasible.
 - Record observed traffic routing, latency, replication lag, recovery time and limitations.
 - Review security exposure, IAM/RBAC, secrets, backups, retention and costs.
+- Add the deferred approval gate to the Terraform apply workflow and protect `main` (see `.github/workflows/README.md`).
 - Update architecture diagrams, runbooks and project documentation.
 
 **Safety requirement:** database drills run against the production database pair only while it holds demo data, never real data. Each drill needs explicit human approval, a written runbook and a recovery plan. After a drill, restore the intended topology by reviewing the Terraform plan, or by destroying and recreating the database pair through the targeted workflow; never apply a post-drill plan blindly.
