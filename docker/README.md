@@ -39,6 +39,22 @@ Laid out to mirror the stack, so a component's configuration has exactly one hom
 
 There is no traces pipeline, because no trace backend has been selected. The collector rejects traces.
 
+## Sending telemetry in
+
+nginx accepts only these paths, over HTTPS, with a username and password. Anything else is refused, including Grafana and all queries.
+
+| `POST` to | Goes to | For |
+|---|---|---|
+| `/v1/metrics`, `/v1/logs` | OpenTelemetry Collector | OTLP over HTTP. gRPC is not exposed. |
+| `/loki/api/v1/push` | Loki | Logs from Alloy agents |
+| `/api/v1/write` | Prometheus | Metrics from Alloy agents (remote write) |
+
+- **Logins:** one user per region in `htpasswd`. The matching password is kept in that region's Key Vault. To change one, update `htpasswd`; nginx picks it up without a restart.
+- **Certificate:** signed by a private CA, which senders must be given so they can verify it. After replacing it, run `docker compose exec nginx nginx -s reload`.
+- **Files:** nginx reads `tls.crt`, `tls.key` and `htpasswd` from `NGINX_SECRETS_DIR`. `htpasswd` must be readable by nginx's unprivileged user.
+- **If a backend is down,** nginx returns a 5xx error for that path only, and senders are expected to buffer and retry.
+- **Grafana** is not reachable through nginx. How people reach it on the VM is decided with #24.
+
 ## Run it locally
 
 Needs Docker with about 2 GB of free memory. Costs nothing and touches nothing in Azure.
@@ -46,10 +62,11 @@ Needs Docker with about 2 GB of free memory. Costs nothing and touches nothing i
 ```bash
 cd docker
 cp env.example .env        # then set GRAFANA_ADMIN_PASSWORD
+./nginx/make-local-secrets.sh
 docker compose -f compose.yaml -f compose.local.yaml up -d
 ```
 
-Grafana is at http://localhost:3000 (user `admin`) with an "Observability stack" dashboard. Prometheus is at http://localhost:9090. `compose.local.yaml` publishes ports on this machine only; never use it on the VM.
+Grafana is at http://localhost:3000 (user `admin`) with an "Observability stack" dashboard. Prometheus is at http://localhost:9090. The ingestion endpoint is https://localhost:8443, with logins in `nginx/secrets/passwords.txt`. `compose.local.yaml` publishes ports on this machine only; never use it on the VM.
 
 ```bash
 docker compose down        # add -v to delete the stored data too
@@ -62,4 +79,4 @@ docker compose down        # add -v to delete the stored data too
 
 ## Status
 
-The five components are written and tested locally. nginx (#26) and the deploy workflow (#27) are not written yet, so the stack accepts nothing from outside the VM.
+Written and tested locally, not running on a VM yet. Still to come: the VM (#24), the deploy workflow (#27), and where the real certificate and logins come from.
