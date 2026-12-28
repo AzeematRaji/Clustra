@@ -18,6 +18,9 @@ terraform.rc
 !*.tfvars.example
 !*.auto.tfvars.example
 
+# TLS keys and logins for the telemetry endpoint
+docker/nginx/secrets/
+
 # Local environment files (docker compose, app)
 .env
 .env.*

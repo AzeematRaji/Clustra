@@ -1,5 +1,5 @@
 # Loki has no authentication of its own. It is reachable only on the Compose
-# network; nginx (issue #26) authenticates anything from outside.
+# network; nginx authenticates anything from outside.
 auth_enabled: false
 
 server:

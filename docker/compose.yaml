@@ -1,7 +1,7 @@
 name: clustra-observability
 
-# Nothing here publishes a port. nginx (issue #26) will be the only public entry
-# point. For local use, add compose.local.yaml, which binds to 127.0.0.1 only.
+# nginx is the only service that publishes a port. For local use, add
+# compose.local.yaml, which binds everything to 127.0.0.1 only.
 
 x-defaults: &defaults
   restart: unless-stopped
@@ -12,6 +12,16 @@ x-defaults: &defaults
       max-file: "3"
 
 services:
+  nginx:
+    <<: *defaults
+    image: nginx:1.30.9-alpine
+    ports:
+      - 443:443
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      # tls.crt, tls.key and htpasswd. Never committed.
+      - ${NGINX_SECRETS_DIR:-./nginx/secrets}:/etc/nginx/secrets:ro
+
   prometheus:
     <<: *defaults
     image: prom/prometheus:v3.17.0
