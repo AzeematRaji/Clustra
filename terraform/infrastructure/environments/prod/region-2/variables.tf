@@ -67,5 +67,11 @@ variable "private_dns_zones" {
     name = string
   }))
 
-  default = {}
+  # Each region has its own copy of this zone, holding the records for the
+  # DocumentDB private endpoints in that region's VNet (Phase 6).
+  default = {
+    documentdb = {
+      name = "privatelink.mongocluster.cosmos.azure.com"
+    }
+  }
 }
