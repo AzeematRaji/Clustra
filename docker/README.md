@@ -26,3 +26,40 @@ Laid out to mirror the stack, so a component's configuration has exactly one hom
 - Components are the ones agreed in `PROJECT.md`: Prometheus, Alloy, Loki, Grafana and OpenTelemetry Collector. Tempo is optional and not selected; do not add a trace backend without recording that decision.
 - Retention and storage sizing are explicit values, not defaults. The VM's data disks are the limit.
 - No secrets in this directory. Credentials arrive through environment files that are not committed, or through the VM's managed identity where the component supports it.
+
+## Who collects what
+
+| Signal | Collected by | Stored in |
+|---|---|---|
+| Health of the stack's own components | Prometheus scrapes them | Prometheus |
+| VM host metrics | Alloy on the VM | Prometheus (remote write) |
+| Stack container logs | Alloy on the VM | Loki |
+| OTLP metrics and logs from the clusters | OpenTelemetry Collector | Prometheus and Loki |
+| Kubernetes metrics and logs | Alloy agents in each cluster (Phase 4) | Prometheus and Loki |
+
+There is no traces pipeline, because no trace backend has been selected. The collector rejects traces.
+
+## Run it locally
+
+Needs Docker with about 2 GB of free memory. Costs nothing and touches nothing in Azure.
+
+```bash
+cd docker
+cp env.example .env        # then set GRAFANA_ADMIN_PASSWORD
+docker compose -f compose.yaml -f compose.local.yaml up -d
+```
+
+Grafana is at http://localhost:3000 (user `admin`) with an "Observability stack" dashboard. Prometheus is at http://localhost:9090. `compose.local.yaml` publishes ports on this machine only; never use it on the VM.
+
+```bash
+docker compose down        # add -v to delete the stored data too
+```
+
+## Data and retention
+
+- Data lives in named volumes. On the VM, Docker's data directory must be on the data disk (#24), so the volumes survive the VM being rebuilt.
+- Metrics are kept for 15 days or 10 GB, whichever comes first, and logs for 14 days. These are provisional until #28. Loki has no size limit, so watch disk use.
+
+## Status
+
+The five components are written and tested locally. nginx (#26) and the deploy workflow (#27) are not written yet, so the stack accepts nothing from outside the VM.
