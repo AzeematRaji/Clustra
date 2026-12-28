@@ -7,7 +7,7 @@ The single shared Azure Container Registry that both production clusters pull fr
 ## Owns
 
 - The ACR, its resource group and its SKU.
-- Registry-level settings: retention for untagged manifests, network access rules.
+- Registry-level settings. The admin user is disabled, so pulls and pushes use Entra ID identities.
 - Nothing about clusters or their identities.
 
 ## Does not own
@@ -27,9 +27,9 @@ None. This is one of the first roots applied.
 ## Notes
 
 - Cross-region pulls affect pod start and scale-out time, not settled request latency. Measure the Region 2 pull behaviour and record it in `docs/testing/`.
-- Keep the SKU cost-appropriate (Basic or Standard) and record the trade-off that comes with it.
+- The SKU is Basic, the cheapest. The trade-off: limited storage and throughput, and no automatic cleanup of untagged images or private endpoints, which need Premium. The registry endpoint is public but requires authentication. Moving to Standard is an in-place change.
 - Destroying this root breaks both clusters' ability to start new pods. Treat it as a production-affecting action.
 
 ## Status
 
-Placeholder. No Terraform written yet.
+Written, not applied yet. The registry is billed from creation, so apply it when images are first needed.
