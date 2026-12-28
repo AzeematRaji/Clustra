@@ -29,7 +29,7 @@ Same layout in every VNet.
 | Subnet | Purpose | Prod region-1 | Prod region-2 | Staging region-1 | Staging region-2 | Usable IPs |
 |---|---|---|---|---|---|---|
 | `snet-aks` | AKS node pools | `10.10.0.0/24` | `10.20.0.0/24` | `10.30.0.0/24` | `10.40.0.0/24` | 251 |
-| `snet-ingress` | Ingress / internal load balancer frontends | `10.10.1.0/26` | `10.20.1.0/26` | `10.30.1.0/26` | `10.40.1.0/26` | 59 |
+| `snet-ingress` | Reserved for an internal load balancer. Unused while ingress is public (see [network paths](network-paths.md)) | `10.10.1.0/26` | `10.20.1.0/26` | `10.30.1.0/26` | `10.40.1.0/26` | 59 |
 | `snet-private-endpoints` | Private endpoints (DocumentDB primary and replica, Key Vault) | `10.10.2.0/26` | `10.20.2.0/26` | `10.30.2.0/26` | `10.40.2.0/26` | 59 |
 | `snet-observability` | Observability VM (region-1 only; reserved elsewhere) | `10.10.3.0/27` | `10.20.3.0/27` | `10.30.3.0/27` | `10.40.3.0/27` | 27 |
 | (reserved) | Future use | `10.10.4.0/22` | `10.20.4.0/22` | `10.30.4.0/22` | `10.40.4.0/22` | 1019 |
