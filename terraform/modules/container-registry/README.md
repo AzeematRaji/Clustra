@@ -32,4 +32,4 @@ Creates the single shared Azure Container Registry.
 
 ## Status
 
-Placeholder. Not implemented.
+Not used. The registry is a single resource created once, so it lives directly in `infrastructure/shared/acr` (see `AGENTS.md`: no module for a single trivial resource). Write this module only if a second registry is ever needed.
