@@ -1,0 +1,27 @@
+# No Alertmanager yet, so these show in Prometheus and Grafana but notify nobody.
+groups:
+  - name: observability-stack
+    rules:
+      - alert: StackComponentDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} has been unreachable for 5 minutes"
+      - alert: HostMetricsMissing
+        expr: absent(node_uname_info{instance="observability"})
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: No host metrics from Alloy for 5 minutes
+      - alert: HostDiskFillingUp
+        expr: |
+          node_filesystem_avail_bytes{fstype=~"ext4|xfs"}
+            / node_filesystem_size_bytes{fstype=~"ext4|xfs"} < 0.15
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} has less than 15% free space"
