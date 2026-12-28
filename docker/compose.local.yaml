@@ -1,0 +1,17 @@
+# Local testing only. Never use this on the VM.
+services:
+  prometheus:
+    ports:
+      - 127.0.0.1:9090:9090
+  loki:
+    ports:
+      - 127.0.0.1:3100:3100
+  otel-collector:
+    ports:
+      - 127.0.0.1:4318:4318
+  alloy:
+    ports:
+      - 127.0.0.1:12345:12345
+  grafana:
+    ports:
+      - 127.0.0.1:3000:3000

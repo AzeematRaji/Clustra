@@ -1,0 +1,89 @@
+name: clustra-observability
+
+# Nothing here publishes a port. nginx (issue #26) will be the only public entry
+# point. For local use, add compose.local.yaml, which binds to 127.0.0.1 only.
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  prometheus:
+    <<: *defaults
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-15d}
+      - --storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-10GB}
+      # Alloy and the clusters push metrics here.
+      - --web.enable-remote-write-receiver
+      # The OpenTelemetry Collector pushes metrics here.
+      - --web.enable-otlp-receiver
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+
+  loki:
+    <<: *defaults
+    image: grafana/loki:3.7.11
+    command:
+      - -config.file=/etc/loki/loki.yaml
+      - -config.expand-env=true
+    environment:
+      LOKI_RETENTION: ${LOKI_RETENTION:-336h}
+    volumes:
+      - ./loki:/etc/loki:ro
+      - loki-data:/loki
+
+  otel-collector:
+    <<: *defaults
+    image: otel/opentelemetry-collector:0.167.0
+    command:
+      - --config=/etc/otel-collector/config.yaml
+    volumes:
+      - ./otel-collector:/etc/otel-collector:ro
+
+  alloy:
+    <<: *defaults
+    image: grafana/alloy:v1.23.0
+    # Used as the "instance" label on host metrics.
+    hostname: observability
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy:/etc/alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      # Read-only mounts still give this container broad access to the host: the
+      # Docker socket allows full control of Docker. Keep Alloy off public ports.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+
+  grafana:
+    <<: *defaults
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in docker/.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  prometheus-data:
+  loki-data:
+  alloy-data:
+  grafana-data:
