@@ -72,3 +72,9 @@ variable "private_dns_zones" {
 
   default = {}
 }
+
+variable "egress_public_ip_name" {
+  description = "Name of the static public IP that AKS uses for outbound traffic."
+  type        = string
+  default     = "pip-clustra-prod-cac-egress"
+}

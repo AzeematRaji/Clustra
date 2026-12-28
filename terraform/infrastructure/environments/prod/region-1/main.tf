@@ -28,3 +28,15 @@ module "networking" {
 
   tags = local.common_tags
 }
+
+# Fixed outbound IP for AKS, attached to the cluster's load balancer in Phase 4.
+# The observability VM allowlists this address, so replacing it breaks telemetry
+# until the allowlist is updated.
+resource "azurerm_public_ip" "aks_egress" {
+  name                = var.egress_public_ip_name
+  resource_group_name = azurerm_resource_group.networking.name
+  location            = var.location
+  allocation_method   = "Static"
+  sku                 = "Standard"
+  tags                = local.common_tags
+}
