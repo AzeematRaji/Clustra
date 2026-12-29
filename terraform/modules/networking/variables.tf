@@ -22,9 +22,33 @@ variable "address_space" {
 variable "subnets" {
   description = "Subnet configuration driven by the address plan."
   type = map(object({
-    address_prefixes = list(string)
-    nsg_name         = optional(string)
+    address_prefixes                  = list(string)
+    nsg_name                          = optional(string)
+    private_endpoint_network_policies = optional(string, "Disabled")
   }))
+}
+
+variable "nsg_rules" {
+  description = "Rules added on top of Azure's defaults, keyed by rule name. Each needs a documented path in docs/networking/network-paths.md."
+  type = map(object({
+    subnet_name                = string
+    description                = string
+    priority                   = number
+    access                     = string
+    direction                  = optional(string, "Inbound")
+    protocol                   = optional(string, "Tcp")
+    source_address_prefix      = string
+    destination_address_prefix = string
+    destination_port_range     = string
+  }))
+  default = {}
+
+  validation {
+    condition = alltrue([
+      for rule in var.nsg_rules : try(var.subnets[rule.subnet_name].nsg_name, null) != null
+    ])
+    error_message = "Every rule's subnet_name must be a subnet that has an nsg_name."
+  }
 }
 
 variable "private_dns_zones" {

@@ -6,7 +6,7 @@
 
 Every connection the platform needs, how names resolve, and the firewall rules that allow it. If a path is not listed here, it should not work.
 
-The rules below are the target. Today the NSGs exist with only Azure's default rules.
+The rules below are the target. The rules for `snet-aks` and `snet-private-endpoints` are in Terraform, except the Front Door rule, which is added in Phase 5 with the ingress public IP. The VM's rules come with the VM (#24). None are applied yet.
 
 ## Paths
 
@@ -68,7 +68,7 @@ Azure's default rules already allow traffic inside the VNet and load balancer he
 | 110 | Inbound | Allow | `snet-aks` range | `snet-private-endpoints` range | TCP 443 | Path 5 |
 | 4000 | Inbound | Deny | Any | Any | Any | Overrides the default that allows the whole VNet |
 
-- **These rules do nothing until the subnet sets `private_endpoint_network_policies = "NetworkSecurityGroupEnabled"`.** Azure ignores NSGs for private endpoints by default, and our networking module does not set this yet.
+- **These rules only work because the subnet sets `private_endpoint_network_policies = "NetworkSecurityGroupEnabled"`.** Azure ignores NSGs for private endpoints by default, so do not remove it.
 - The source is the node subnet, not the pod range, because pods leave the cluster with their node's address.
 
 ### `nsg-clustra-prod-<region>-ingress` on `snet-ingress`

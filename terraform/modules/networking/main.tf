@@ -14,6 +14,9 @@ resource "azurerm_subnet" "subnets" {
   resource_group_name  = var.resource_group_name
   virtual_network_name = azurerm_virtual_network.vnet.name
   address_prefixes     = each.value.address_prefixes
+
+  # Azure ignores NSGs for private endpoints unless this is enabled.
+  private_endpoint_network_policies = each.value.private_endpoint_network_policies
 }
 
 resource "azurerm_network_security_group" "nsg" {
@@ -27,6 +30,23 @@ resource "azurerm_network_security_group" "nsg" {
   location            = var.location
   resource_group_name = var.resource_group_name
   tags                = var.tags
+}
+
+resource "azurerm_network_security_rule" "rules" {
+  for_each = var.nsg_rules
+
+  name                        = each.key
+  description                 = each.value.description
+  resource_group_name         = var.resource_group_name
+  network_security_group_name = azurerm_network_security_group.nsg[each.value.subnet_name].name
+  direction                   = each.value.direction
+  priority                    = each.value.priority
+  access                      = each.value.access
+  protocol                    = each.value.protocol
+  source_address_prefix       = each.value.source_address_prefix
+  source_port_range           = "*"
+  destination_address_prefix  = each.value.destination_address_prefix
+  destination_port_range      = each.value.destination_port_range
 }
 
 resource "azurerm_subnet_network_security_group_association" "nsg_association" {

@@ -38,8 +38,9 @@ variable "subnets" {
   description = "Subnet configuration driven by the address plan."
 
   type = map(object({
-    address_prefixes = list(string)
-    nsg_name         = optional(string)
+    address_prefixes                  = list(string)
+    nsg_name                          = optional(string)
+    private_endpoint_network_policies = optional(string, "Disabled")
   }))
 
   # Ranges come from docs/networking/address-plan.md. snet-observability has no
@@ -56,6 +57,8 @@ variable "subnets" {
     "snet-private-endpoints" = {
       address_prefixes = ["10.10.2.0/26"]
       nsg_name         = "nsg-clustra-prod-cac-private-endpoints"
+
+      private_endpoint_network_policies = "NetworkSecurityGroupEnabled"
     }
     "snet-observability" = {
       address_prefixes = ["10.10.3.0/27"]
